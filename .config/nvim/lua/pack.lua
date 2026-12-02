@@ -291,21 +291,24 @@ local parsers = {
     { 'sql',        gh .. 'derekstride/tree-sitter-sql' },
     { 'kdl',        gh .. 'amaanq/tree-sitter-kdl' },
     { 'wgsl',       gh .. 'szebniok/tree-sitter-wgsl' },
+    { 'wesl',       gh .. 'webgpu-tools/tree-sitter-wesl', 'queries/nvim' },
 }
+
+vim.filetype.add({ extension = { wesl = 'wesl' } })
 
 local parser_dir = vim.fn.stdpath('data') .. '/site/parser'
 local queries_dir = vim.fn.stdpath('data') .. '/site/queries'
 vim.fn.mkdir(parser_dir, 'p')
 vim.opt.rtp:append(vim.fn.stdpath('data') .. '/site')
 
-local function install_parser(lang, repo)
+local function install_parser(lang, repo, queries)
     local out = parser_dir .. '/' .. lang .. '.so'
     if vim.fn.filereadable(out) == 1 then return end
     vim.notify('Installing parser: ' .. lang, vim.log.levels.INFO)
     local tmp = vim.fn.tempname()
     vim.fn.system({ 'git', 'clone', '--depth', '1', repo, tmp })
     vim.fn.system({ 'tree-sitter', 'build', '--output', out, tmp })
-    local src = tmp .. '/queries'
+    local src = tmp .. '/' .. (queries or 'queries')
     if vim.fn.isdirectory(src) == 1 then
         local dst = queries_dir .. '/' .. lang
         vim.fn.mkdir(dst, 'p')
@@ -316,7 +319,7 @@ end
 
 vim.api.nvim_create_user_command('TSInstallAll', function()
     for _, p in ipairs(parsers) do
-        install_parser(p[1], p[2])
+        install_parser(p[1], p[2], p[3])
     end
     vim.notify('All parsers installed', vim.log.levels.INFO)
 end, { desc = 'Install all treesitter parsers' })
